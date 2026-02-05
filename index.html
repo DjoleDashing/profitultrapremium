@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ProFit Ultra Elite</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background-color: #0f172a; color: white; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; overflow-x: hidden; }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+        .active-day { background: #38bdf8 !important; color: white !important; font-weight: bold; transform: scale(1.05); }
+        .timer-circle { border: 8px solid #1e293b; border-top-color: #38bdf8; border-radius: 50%; width: 220px; height: 220px; display: flex; align-items: center; justify-content: center; font-size: 4.5rem; font-weight: 900; margin: 20px auto; text-shadow: 0 0 20px rgba(56, 189, 248, 0.5); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .completed-card { border-left: 5px solid #22c55e !important; }
+        @keyframes pulse-gold { 0%, 100% { box-shadow: 0 0 5px #fbbf24; } 50% { box-shadow: 0 0 20px #fbbf24; } }
+        .premium-active { animation: pulse-gold 2s infinite; border: 1px solid #fbbf24; }
+    </style>
+</head>
+<body class="pb-24">
+
+    <nav class="p-6 flex justify-between items-center glass sticky top-0 z-50">
+        <div>
+            <h1 class="text-2xl font-black italic tracking-tighter text-sky-400 uppercase">ProFit</h1>
+            <p id="welcomeUser" class="text-[10px] text-slate-400 uppercase font-bold tracking-widest">Sportista</p>
+        </div>
+        <div class="flex items-center space-x-2">
+            <select id="langSelect" onchange="changeLanguage(this.value)" class="bg-transparent text-[10px] border border-white/20 rounded-lg p-1 outline-none">
+                <option value="sr">🇷🇸 SR</option><option value="en">🇺🇸 EN</option><option value="de">🇩🇪 DE</option>
+                <option value="it">🇮🇹 IT</option><option value="fr">🇫🇷 FR</option><option value="es">🇪🇸 ES</option>
+                <option value="ru">🇷🇺 RU</option><option value="zh">🇨🇳 ZH</option>
+            </select>
+            <button onclick="toggleProfile()" class="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center border border-white/10"><i class="fas fa-user text-sky-400 text-xs"></i></button>
+            <div id="premBadge" onclick="showPremiumPanel()" class="bg-amber-400 text-black text-[10px] font-bold px-2 py-1 rounded-full animate-pulse cursor-pointer">PREMIUM</div>
+        </div>
+    </nav>
+
+    <div class="px-6 py-4 grid grid-cols-3 gap-3 bg-slate-900/50 text-center text-[10px]">
+        <div class="glass p-2 rounded-xl"><p id="l_total" class="text-slate-500 uppercase font-bold">VEŽBI</p><p id="statTotal" class="text-lg font-black">0</p></div>
+        <div class="glass p-2 rounded-xl"><p id="l_kcal" class="text-slate-500 uppercase font-bold">KCAL</p><p id="statKcal" class="text-lg font-black text-orange-500">0</p></div>
+        <div class="glass p-2 rounded-xl"><p id="l_streak" class="text-slate-500 uppercase font-bold">STREAK</p><p id="statStreak" class="text-lg font-black text-amber-400">0</p></div>
+    </div>
+
+    <div class="flex px-6 pt-4 space-x-2">
+        <button onclick="switchTab('workout')" id="tabW" class="flex-1 py-2 rounded-xl font-bold text-xs bg-sky-500">TRENING</button>
+        <button onclick="switchTab('diet')" id="tabD" class="flex-1 py-2 rounded-xl font-bold text-xs bg-slate-800">ISHRANA ⭐</button>
+    </div>
+
+    <div id="daySelector" class="flex space-x-4 px-6 py-4 overflow-x-auto no-scrollbar"></div>
+    <div id="appBody" class="p-4 space-y-4"></div>
+
+    <div id="premiumPanel" class="fixed inset-0 bg-slate-950 z-[400] hidden p-8 flex flex-col items-center justify-center text-center">
+        <div class="w-20 h-20 bg-amber-400 rounded-full flex items-center justify-center mb-6 shadow-xl"><i class="fas fa-crown text-4xl text-black"></i></div>
+        <h2 class="text-3xl font-black mb-2 text-white uppercase italic">ProFit Ultra</h2>
+        <p class="text-slate-400 mb-8 text-sm">Otključaj 500+ vežbi, personalizovanu ishranu i VIP podršku.</p>
+        <div class="text-5xl font-black mb-8 text-sky-400">30.00€</div>
+        <button onclick="payNow()" class="w-full bg-sky-500 py-5 rounded-3xl font-black text-xl shadow-xl mb-4">UPLATI PAYPAL-OM</button>
+        <div class="w-full glass p-4 rounded-2xl mb-4 text-left">
+            <p class="text-[10px] text-slate-500 uppercase mb-2">Aktivacioni Kod:</p>
+            <div class="flex space-x-2">
+                <input type="text" id="activationCode" placeholder="PRO..." class="bg-slate-900 border border-white/10 rounded-xl p-2 w-full outline-none text-center font-bold">
+                <button onclick="checkCode()" class="bg-amber-400 text-black px-4 rounded-xl font-bold text-[10px] uppercase">OK</button>
+            </div>
+        </div>
+        <button onclick="hidePremiumPanel()" class="text-slate-500 font-bold uppercase text-xs">Zatvori</button>
+    </div>
+
+    <div id="timerOverlay" class="fixed inset-0 bg-slate-950 z-[100] hidden flex flex-col items-center justify-around p-10 text-center">
+        <button onclick="stopTimer()" class="self-end text-4xl opacity-30">&times;</button>
+        <h2 id="activeExName" class="text-4xl font-black text-sky-400 uppercase italic"></h2>
+        <div class="timer-circle" id="timerDisplay">45</div>
+        <button id="controlBtn" onclick="toggleTimer()" class="w-full bg-sky-500 py-6 rounded-3xl font-black text-2xl uppercase">START</button>
+    </div>
+
+    <div id="profilePanel" class="fixed inset-0 bg-slate-950 z-[300] hidden p-8 flex flex-col justify-center">
+        <h2 class="text-3xl font-black mb-8 text-sky-400 italic uppercase">Profil</h2>
+        <input type="text" id="inputName" placeholder="Ime" class="w-full bg-slate-900 border border-white/10 p-4 rounded-2xl mb-4">
+        <input type="number" id="inputWeight" placeholder="Težina (kg)" class="w-full bg-slate-900 border border-white/10 p-4 rounded-2xl mb-4">
+        <button onclick="saveProfile()" class="w-full bg-sky-500 py-5 rounded-3xl font-black text-xl">SAČUVAJ</button>
+        <button onclick="toggleProfile()" class="w-full mt-4 text-slate-500 font-bold">NAZAD</button>
+    </div>
+
+    <script>
+        const langData = {
+            sr: { days: ["Pon", "Uto", "Sre", "Čet", "Pet", "Sub", "Ned"], stats: ["VEŽBI", "KCAL", "STREAK"], diet: "PLAN ISHRANE", work: "TRENING" },
+            en: { days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], stats: ["EXERCISES", "KCAL", "STREAK"], diet: "DIET PLAN", work: "WORKOUT" },
+            de: { days: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], stats: ["ÜBUNGEN", "KCAL", "STREAK"], diet: "DIÄT", work: "TRAINING" },
+            it: { days: ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"], stats: ["ESERCIZI", "KCAL", "STREAK"], diet: "DIETA", work: "ALLENAMENTO" },
+            fr: { days: ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"], stats: ["EXERCICES", "KCAL", "STREAK"], diet: "RÉGIME", work: "ENTRAÎNEMENT" },
+            es: { days: ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"], stats: ["EJERCICIOS", "KCAL", "STREAK"], diet: "DIETA", work: "ENTRENO" },
+            ru: { days: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"], stats: ["УПР.", "ККАЛ", "СТРИК"], diet: "ПИТАНИЕ", work: "ТРЕНИРОВКА" },
+            zh: { days: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"], stats: ["练习", "卡路里", "连续"], diet: "饮食计划", work: "锻炼" }
+        };
+
+        const workouts = {
+            0: {n: "Grudi & Triceps", ex: [{id:1, t:"Sklekovi", s:45, i:"💪", p:false}, {id:2, t:"Dips", s:40, i:"🪑", p:false}, {id:3, t:"Diamond Pushups", s:30, i:"💎", p:true}]},
+            1: {n: "Leđa & Biceps", ex: [{id:4, t:"Superman", s:30, i:"🦸", p:false}, {id:5, t:"Bird-Dog", s:45, i:"🐕", p:false}, {id:6, t:"Pull-up Hold", s:20, i:"🧗", p:true}]},
+            2: {n: "Noge", ex: [{id:7, t:"Čučnjevi", s:60, i:"🦵", p:false}, {id:8, t:"Iskoraci", s:45, i:"🚶", p:false}, {id:9, t:"Box Jumps", s:30, i:"📦", p:true}]},
+            3: {n: "Core", ex: [{id:10, t:"Plank", s:60, i:"🧘", p:false}, {id:11, t:"Crunches", s:45, i:"🍫", p:false}, {id:12, t:"Leg Raises", s:40, i:"⬆️", p:true}]},
+            4: {n: "Kardio", ex: [{id:13, t:"Burpees", s:30, i:"🔥", p:false}, {id:14, t:"Jacks", s:60, i:"⭐", p:false}, {id:15, t:"Mountain Climbers", s:45, i:"🏔️", p:true}]},
+            5: {n: "HIIT", ex: [{id:16, t:"Sprint", s:30, i:"🏃", p:true}, {id:17, t:"High Knees", s:40, i:"⚡", p:true}]},
+            6: {n: "Rest", ex: [{id:18, t:"Stretching", s:120, i:"🧘", p:false}]}
+        };
+
+        const dietPlan = [
+            {t: "Doručak", m: "Ovsena kaša sa borovnicama i bademima", k: "450 kcal", p: true},
+            {t: "Ručak", m: "Piletina sa grilovanim povrćem i pirinčem", k: "600 kcal", p: true},
+            {t: "Užina", m: "Grčki jogurt sa medom", k: "200 kcal", p: true},
+            {t: "Večera", m: "Tunjevina ili jaja sa salatom", k: "350 kcal", p: true}
+        ];
+
+        let currentLang = 'sr', activeTab = 'workout', currentDayIdx = 0, timeLeft, timerId = null, currentExId, currentExTime;
+        const whistle = new Audio('https://www.soundjay.com/misc/sounds/referee-whistle-01.mp3');
+
+        let user = JSON.parse(localStorage.getItem('profit_user')) || { name: "Sportista", weight: 75, isPremium: false };
+        let progress = JSON.parse(localStorage.getItem('profit_progress')) || { total: 0, kcal: 0, completedIds: [] };
+
+        function updateUI() {
+            const l = langData[currentLang];
+            document.getElementById('welcomeUser').innerText = user.name + (user.isPremium ? " ⭐" : "");
+            document.getElementById('statTotal').innerText = progress.total;
+            document.getElementById('statKcal').innerText = Math.floor(progress.kcal);
+            document.getElementById('statStreak').innerText = Math.floor(progress.total / 5);
+            document.getElementById('l_total').innerText = l.stats[0];
+            document.getElementById('l_kcal').innerText = l.stats[1];
+            document.getElementById('l_streak').innerText = l.stats[2];
+            document.getElementById('tabW').innerText = l.work;
+            document.getElementById('tabD').innerText = l.diet + (user.isPremium ? "" : " ⭐");
+            if(user.isPremium) {
+                document.getElementById('premBadge').innerText = "ULTRA";
+                document.getElementById('premBadge').classList.remove('animate-pulse');
+            }
+            localStorage.setItem('profit_user', JSON.stringify(user));
+            localStorage.setItem('profit_progress', JSON.stringify(progress));
+        }
+
+        function switchTab(t) {
+            activeTab = t;
+            document.getElementById('tabW').className = t === 'workout' ? 'flex-1 py-2 rounded-xl font-bold text-xs bg-sky-500' : 'flex-1 py-2 rounded-xl font-bold text-xs bg-slate-800';
+            document.getElementById('tabD').className = t === 'diet' ? 'flex-1 py-2 rounded-xl font-bold text-xs bg-sky-500' : 'flex-1 py-2 rounded-xl font-bold text-xs bg-slate-800';
+            renderContent();
+        }
+
+        function renderContent() {
+            if(activeTab === 'diet' && !user.isPremium) {
+                document.getElementById('appBody').innerHTML = `<div onclick="showPremiumPanel()" class="p-10 glass rounded-3xl text-center space-y-4"><i class="fas fa-lock text-4xl text-amber-400"></i><h2 class="font-bold">PLAN ISHRANE JE ZAKLJUČAN</h2><p class="text-xs text-slate-500">Uplati Premium da otključaš personalizovane recepte.</p></div>`;
+                document.getElementById('daySelector').innerHTML = '';
+            } else if (activeTab === 'diet' && user.isPremium) {
+                let html = '<h2 class="text-center font-bold text-sky-400 mb-4 uppercase">Dnevni Meni</h2>';
+                dietPlan.forEach(d => {
+                    html += `<div class="glass p-4 rounded-2xl mb-3"><h3 class="font-bold text-sky-400">${d.t}</h3><p class="text-sm">${d.m}</p><p class="text-[10px] text-slate-500 mt-2">${d.k}</p></div>`;
+                });
+                document.getElementById('appBody').innerHTML = html;
+                document.getElementById('daySelector').innerHTML = '';
+            } else {
+                renderDays(); loadDay(currentDayIdx);
+            }
+        }
+
+        function renderDays() {
+            const days = langData[currentLang].days;
+            let html = '';
+            days.forEach((d, i) => { html += `<button onclick="loadDay(${i})" id="btn${i}" class="day-btn px-6 py-2 rounded-2xl bg-slate-800 text-[10px] whitespace-nowrap uppercase">${d}</button>`; });
+            document.getElementById('daySelector').innerHTML = html;
+        }
+
+        function loadDay(idx) {
+            currentDayIdx = idx;
+            document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active-day'));
+            if(document.getElementById('btn' + idx)) document.getElementById('btn' + idx).classList.add('active-day');
+            const data = workouts[idx];
+            let html = `<div class="p-2 text-center uppercase font-black text-sky-400 italic">${data.n}</div>`;
+            data.ex.forEach(ex => {
+                const isLocked = ex.p && !user.isPremium;
+                const isDone = progress.completedIds.includes(ex.id);
+                html += `<div class="glass p-4 rounded-3xl flex items-center justify-between ${isDone ? 'completed-card' : ''} ${isLocked ? 'opacity-40' : ''}"><div class="flex items-center space-x-4"><div class="w-12 h-12 bg-slate-900 rounded-xl flex items-center justify-center text-2xl">${isLocked ? '🔒' : (isDone ? '✅' : ex.i)}</div><div><h3 class="font-bold text-sm">${ex.t}</h3><p class="text-[10px] text-slate-500">${isLocked ? 'PREMIUM' : ex.s+'s'}</p></div></div>${isLocked ? `<button onclick="showPremiumPanel()" class="bg-amber-400/20 text-amber-400 p-2 rounded-full text-xs"><i class="fas fa-crown"></i></button>` : `<button onclick="startEx('${ex.t}', ${ex.s}, ${ex.id})" class="bg-sky-500 w-10 h-10 rounded-full flex items-center justify-center"><i class="fas fa-play text-white text-[10px]"></i></button>`}</div>`;
+            });
+            document.getElementById('appBody').innerHTML = html;
+        }
+
+        function checkCode() {
+            if(document.getElementById('activationCode').value.toUpperCase() === "PRO2026") {
+                user.isPremium = true; updateUI(); renderContent(); alert("Premium Aktivan! ⭐"); hidePremiumPanel();
+            } else { alert("Pogrešan kod."); }
+        }
+
+        function payNow() { window.location.href = "https://paypal.me/DjordjePopovic119/30"; }
+        function startEx(n, t, id) { currentExId = id; currentExTime = t; document.getElementById('activeExName').innerText = n; timeLeft = t; document.getElementById('timerDisplay').innerText = timeLeft; document.getElementById('timerOverlay').classList.remove('hidden'); }
+        function toggleTimer() { const b = document.getElementById('controlBtn'); if(timerId) { clearInterval(timerId); timerId = null; b.innerText = "NASTAVI"; } else { whistle.play(); b.innerText = "PAUZA"; timerId = setInterval(() => { timeLeft--; document.getElementById('timerDisplay').innerText = timeLeft; if(timeLeft <= 0) { clearInterval(timerId); timerId = null; finish(); } }, 1000); } }
+        function finish() { whistle.play(); progress.total++; progress.kcal += (8.0 * 3.5 * user.weight / 200) * (currentExTime / 60); if(!progress.completedIds.includes(currentExId)) progress.completedIds.push(currentExId); updateUI(); stopTimer(); loadDay(currentDayIdx); }
+        function stopTimer() { clearInterval(timerId); timerId = null; document.getElementById('timerOverlay').classList.add('hidden'); }
+        function changeLanguage(l) { currentLang = l; renderContent(); updateUI(); }
+        function toggleProfile() { document.getElementById('inputName').value = user.name; document.getElementById('inputWeight').value = user.weight; document.getElementById('profilePanel').classList.toggle('hidden'); }
+        function saveProfile() { user.name = document.getElementById('inputName').value || "Sportista"; user.weight = parseInt(document.getElementById('inputWeight').value) || 75; updateUI(); toggleProfile(); }
+        function showPremiumPanel() { document.getElementById('premiumPanel').classList.remove('hidden'); }
+        function hidePremiumPanel() { document.getElementById('premiumPanel').classList.add('hidden'); }
+
+        updateUI(); renderContent();
+    </script>
+</body>
+</html>
